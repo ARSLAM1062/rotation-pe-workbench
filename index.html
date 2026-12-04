@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>创业板 / 红利低波 轮动信号 & PE 估值工作台</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js"></script>
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="nav-brand">
+        <span class="logo-mark">R/P</span>
+        <div>
+          <div class="brand-title">轮动信号 &amp; PE 工作台</div>
+          <div class="brand-sub">159915 vs 512890 · A股估值分位</div>
+        </div>
+      </div>
+
+      <div class="nav-tabs" id="navTabs" role="tablist">
+        <span class="seg-pill" id="navPill"></span>
+        <button type="button" class="tab-btn active" data-tab="rotation">轮动信号与回测</button>
+        <button type="button" class="tab-btn" data-tab="pe">PE 估值工作台</button>
+      </div>
+
+      <div class="nav-actions">
+        <span class="stamp" id="stamp">正在读取快照…</span>
+        <span class="badge" id="badge">
+          <i class="dot"></i>
+          <span id="badgeText">加载中</span>
+        </span>
+        <button class="btn morph-btn" id="refreshBtn" type="button">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span class="btn-label">刷新</span>
+        </button>
+        <button class="btn icon-btn" id="themeBtn" type="button" title="切换明暗主题">◐</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <!-- ==================== VIEW 1: 轮动信号与棘轮回测 ==================== -->
+    <div id="view-rotation" class="view active">
+      <!-- Editorial 结论区（衬线 Regular 400 + 双色调句式） -->
+      <section class="editorial-hero" id="verdictCard">
+        <div>
+          <div class="editorial-kicker">ROTATION SIGNAL · 159915 / 512890</div>
+          <h1 class="editorial-h1" id="verdictTitle">正在计算当前位置 <em>· 请稍候</em></h1>
+          <p class="editorial-sub" id="verdictDesc">正在加载历史分位序列与实时行情数据。</p>
+        </div>
+        <span class="tag" id="verdictTag">LOADING</span>
+      </section>
+
+      <!-- iOS/macOS Settings 风格 4 列发丝分组 KPI -->
+      <section class="group kpi-group">
+        <div class="kpi-cell">
+          <div class="kpi-label">比值 R</div>
+          <div class="kpi-val" id="kpiRatio">--</div>
+          <div class="kpi-foot" id="kpiRatioFoot">--</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">全历史分位</div>
+          <div class="kpi-val" id="kpiPf">--</div>
+          <div class="kpi-foot">触发线 ≤10% / ≥90%</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">5 年分位</div>
+          <div class="kpi-val" id="kpiP5">--</div>
+          <div class="kpi-foot">触发线 ≤15% / ≥85%</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">目标仓位（159915/512890）</div>
+          <div class="kpi-val" id="kpiPos">--</div>
+          <div class="kpi-foot" id="kpiPosFoot">--</div>
+        </div>
+      </section>
+
+      <!-- 主图：比值走势与触发线 -->
+      <section class="card chart-card">
+        <div class="card-hdr">
+          <div>
+            <h3>比值走势与触发线</h3>
+            <p class="hint">滚轮缩放 · 按住拖动平移 · 双击复位</p>
+          </div>
+          <div class="seg" id="seg">
+            <span class="seg-pill"></span>
+            <button type="button" data-d="250">1年</button>
+            <button type="button" data-d="750">3年</button>
+            <button type="button" data-d="1250" class="on">5年</button>
+            <button type="button" data-d="0">全部</button>
+          </div>
+        </div>
+        <div class="chart-box main-box">
+          <canvas id="mainChart"></canvas>
+        </div>
+        <div class="range-bar" id="rotRangeBar">
+          <div class="range-info">
+            <span id="rotRangeText">-- ~ --</span>
+            <span class="hint">拖动两端缩放 · 拖动中间平移</span>
+          </div>
+          <div class="range-track" id="rotTrack">
+            <div class="range-sel" id="rotSel">
+              <div class="range-handle left" data-role="left"></div>
+              <div class="range-handle right" data-role="right"></div>
+            </div>
+          </div>
+        </div>
+        <div class="chart-tip">
+          <span><i class="lg lg-line lg-blue"></i>比值</span>
+          <span><i class="lg lg-dash lg-orange"></i>成长便宜线</span>
+          <span><i class="lg lg-dash lg-green"></i>红利便宜线</span>
+          <span><i class="lg lg-band lg-orange-bg"></i>成长信号（底部色带）</span>
+          <span><i class="lg lg-band lg-green-bg"></i>红利信号（底部色带）</span>
+        </div>
+      </section>
+
+      <!-- 副图：资金活跃度 -->
+      <section class="card chart-card">
+        <div class="card-hdr">
+          <div>
+            <h3>资金活跃度</h3>
+            <p class="hint">
+              左轴 <span class="c-orange">━</span> 红利低波成交额（亿元）
+              &nbsp;右轴 <span class="c-blue">━</span> 创业板成交额（亿元）
+              &nbsp;与上图联动
+            </p>
+          </div>
+          <div class="vol-now" id="volNow">--</div>
+        </div>
+        <div class="chart-box sub-box">
+          <canvas id="subChart"></canvas>
+        </div>
+      </section>
+
+      <!-- 新增融合模块：三段式单向棘轮 ETF 轮动回测 -->
+      <section class="card chart-card" id="ratchetSection">
+        <div class="card-hdr">
+          <div>
+            <div class="verdict-top">
+              <h3>三段式单向棘轮回测（159915 vs 512890 后复权）</h3>
+              <span class="tag" id="ratchetStateTag">--</span>
+            </div>
+            <p class="hint" id="ratchetSummary">
+              5年滚动分位：8%/12%/18% 分批切入创业板，82%/88%/92% 分批切回红利低波，中间带锁仓静默
+            </p>
+          </div>
+          <div class="ratchet-ctrl">
+            <span class="perf-chip" id="ratchetPerfChip">回测 0.0ms</span>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="mini-kpi">
+            <div class="mini-label">棘轮轮动策略</div>
+            <div class="mini-val c-blue" id="rtStratAnnual">--</div>
+            <div class="mini-foot" id="rtStratFoot">--</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-label">纯创业板 ETF (159915)</div>
+            <div class="mini-val" id="rtCybAnnual">--</div>
+            <div class="mini-foot" id="rtCybFoot">--</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-label">纯红利低波 ETF (512890)</div>
+            <div class="mini-val" id="rtHlAnnual">--</div>
+            <div class="mini-foot" id="rtHlFoot">--</div>
+          </div>
+        </div>
+
+        <div class="chart-box ratchet-box">
+          <canvas id="ratchetChart"></canvas>
+        </div>
+        <div class="chart-tip">
+          <span><i class="lg lg-line lg-blue"></i>棘轮策略净值</span>
+          <span><i class="lg lg-line lg-orange"></i>创业板 ETF 净值</span>
+          <span><i class="lg lg-line lg-green"></i>红利低波 ETF 净值</span>
+        </div>
+      </section>
+
+      <!-- 两列底部表格：距离触发 & 本地留存 -->
+      <div class="two-col">
+        <section class="card">
+          <div class="card-hdr compact">
+            <h3>距离触发还有多远</h3>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>触发方向</th>
+                  <th>目标比值</th>
+                  <th>较当前</th>
+                  <th>目标仓位</th>
+                </tr>
+              </thead>
+              <tbody id="distBody">
+                <tr><td colspan="4" class="muted">正在计算…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-hdr compact">
+            <div>
+              <h3>信号记录 · 本地留存</h3>
+              <p class="hint">每日首次打开自动记录</p>
+            </div>
+            <span class="cloud-state" id="cloudState">正在读取…</span>
+          </div>
+          <div class="tbl-wrap">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>比值</th>
+                  <th>全历史</th>
+                  <th>5年</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="logBody">
+                <tr><td colspan="5" class="muted">正在读取…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: PE-TTM 估值分位工作台 ==================== -->
+    <div id="view-pe" class="view">
+      <div class="bento-layout">
+        <!-- 左侧：常用指数与自选股面板 -->
+        <aside class="card sidebar" id="peSidebar">
+          <span class="watch-pill" id="watchPill" aria-hidden="true"></span>
+          <div class="side-block">
+            <div class="side-title">常用宽基指数</div>
+            <div class="watch-list" id="indexWatchList"></div>
+          </div>
+          <div class="side-block">
+            <div class="side-hdr">
+              <span class="side-title">我的自选</span>
+              <button class="link-btn" id="addWatchBtn" type="button">+ 收藏当前</button>
+            </div>
+            <div class="watch-list" id="customWatchList"></div>
+          </div>
+        </aside>
+
+        <!-- 右侧：PE 主工作区 -->
+        <div class="pe-main">
+          <!-- 搜索栏与年份切换 -->
+          <section class="card search-card">
+            <div class="search-row">
+              <div class="search-box">
+                <input
+                  id="peInput"
+                  type="text"
+                  placeholder="输入 A 股代码或简称（如 600519、宁德时代、沪深300）"
+                  autocomplete="off"
+                />
+                <div class="suggest-menu" id="suggestMenu"></div>
+              </div>
+              <button class="btn primary-btn morph-btn" id="peQueryBtn" type="button">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span class="btn-label">查询估值</span>
+              </button>
+            </div>
+            <div class="pe-toolbar">
+              <div class="seg" id="peYearsSeg">
+                <span class="seg-pill"></span>
+                <button type="button" data-y="3">3年</button>
+                <button type="button" data-y="5">5年</button>
+                <button type="button" data-y="8" class="on">8年</button>
+                <button type="button" data-y="10">10年</button>
+                <button type="button" data-y="0">全部</button>
+              </div>
+              <span class="perf-chip" id="pePerfChip">就绪</span>
+            </div>
+          </section>
+
+          <!-- PE Editorial 结论区 -->
+          <section class="editorial-hero">
+            <div class="pe-hero-body" id="peHeroBody">
+              <div class="editorial-kicker">VALUATION PERCENTILE · PE-TTM</div>
+              <h1 class="editorial-h1" id="peTitle">A股估值分位 <em>请选择或搜索标的</em></h1>
+              <p class="editorial-sub" id="peDesc">支持全市场 A 股与主流宽基指数，年份切换本地零延迟切片。</p>
+            </div>
+            <span class="tag" id="peZoneTag">READY</span>
+          </section>
+
+          <!-- PE 4 列发丝分组 KPI -->
+          <section class="group kpi-group">
+            <div class="kpi-cell">
+              <div class="kpi-label">当前 PE (TTM)</div>
+              <div class="kpi-val" id="peVal">--</div>
+              <div class="kpi-foot" id="peValFoot">--</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">历史分位</div>
+              <div class="kpi-val" id="pePct">--</div>
+              <div class="kpi-foot" id="pePctFoot">区间样本 --</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">区间均值</div>
+              <div class="kpi-val" id="peMean">--</div>
+              <div class="kpi-foot" id="peStdFoot">标准差 ±--</div>
+            </div>
+            <div class="kpi-cell">
+              <div class="kpi-label">±1σ 合理通道</div>
+              <div class="kpi-val" id="peBand">--</div>
+              <div class="kpi-foot" id="peSourceFoot">数据源 --</div>
+            </div>
+          </section>
+
+          <!-- PE 走势图 -->
+          <section class="card chart-card">
+            <div class="card-hdr">
+              <div>
+                <h3>PE (TTM) 历史走势与标准差通道</h3>
+                <p class="hint">滚轮缩放 · 按住拖动平移 · 双击复位</p>
+              </div>
+            </div>
+            <div class="chart-box main-box">
+              <canvas id="peChart"></canvas>
+            </div>
+            <div class="range-bar" id="peRangeBar">
+              <div class="range-info">
+                <span id="peRangeText">-- ~ --</span>
+                <span class="hint">拖动两端缩放 · 拖动中间平移</span>
+              </div>
+              <div class="range-track" id="peTrack">
+                <div class="range-sel" id="peSel">
+                  <div class="range-handle left" data-role="left"></div>
+                  <div class="range-handle right" data-role="right"></div>
+                </div>
+              </div>
+            </div>
+            <div class="chart-tip">
+              <span><i class="lg lg-line lg-blue"></i>PE (TTM)</span>
+              <span><i class="lg lg-dash lg-orange"></i>+1σ 高估线</span>
+              <span><i class="lg lg-dash lg-muted"></i>历史均值</span>
+              <span><i class="lg lg-dash lg-green"></i>-1σ 低估线</span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- 页脚口径与说明 -->
+    <footer class="ftr">
+      <p><strong>口径：</strong>比值 = 创业板指（399006）收盘 ÷ 中证红利低波动指数（H30269）收盘；全历史分位逐日扩张计算，5 年分位取最近 1250 个交易日。棘轮回测基于 159915 与 512890 后复权净值。</p>
+      <p><strong>信号规则：</strong>原方案 = 全历史 ≤10% 且 5 年 ≤15% 买成长，全历史 ≥90% 且 5 年 ≥85% 买红利（连续 5 日确认、月度最多调仓 1 次）；棘轮方案 = 8%/12%/18% 与 82%/88%/92% 三段单向调仓。</p>
+      <p><strong>数据来源：</strong>中证指数官网（H30269）、东方财富/新浪财经（399006/ETF）、腾讯行情（实时）、蛋卷基金/百度股市通/乐咕乐股（PE-TTM）。仅供研究参考，不构成投资建议。</p>
+    </footer>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
